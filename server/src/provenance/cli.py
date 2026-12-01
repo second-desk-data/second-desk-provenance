@@ -23,6 +23,7 @@ from .mcp_server import Server, serve_stdio
 
 _TOOL_NAMES = ("attest_record", "verify_capsule",
                "verify_feed_sample", "capsule_inspect",
+               "export_author",
                "chain_status", "chain_verify", "chain_seal_day")
 
 

@@ -57,13 +57,14 @@ class TestJsonRpc(unittest.TestCase):
         self.assertEqual(out["result"]["serverInfo"]["name"],
                          "provenance")
 
-    def test_tools_list_has_seven(self):
+    def test_tools_list_has_eight(self):
         out = handle({"jsonrpc": "2.0", "id": 2,
                       "method": "tools/list"})
         names = [t["name"] for t in out["result"]["tools"]]
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 8)
         for expected in ("attest_record", "verify_capsule",
                          "verify_feed_sample", "capsule_inspect",
+                         "export_author",
                          "chain_status", "chain_verify",
                          "chain_seal_day"):
             self.assertIn(expected, names)

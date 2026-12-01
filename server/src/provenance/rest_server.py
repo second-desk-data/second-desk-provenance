@@ -14,6 +14,7 @@ Routes:
     POST /verify            verify_capsule
     POST /verify-sample     verify_feed_sample
     POST /inspect           capsule_inspect
+    POST /export            export_author
     GET  /capsule/<id>      capsule_inspect for a capsule held
                             in the configured chain
     GET  /chain/status      chain_status
@@ -36,7 +37,8 @@ from . import __version__
 from .core import (load_seed, public_key_document, read_chain,
                    tool_attest_record, tool_capsule_inspect,
                    tool_chain_seal_day, tool_chain_status,
-                   tool_chain_verify, tool_verify_capsule,
+                   tool_chain_verify, tool_export_author,
+                   tool_verify_capsule,
                    tool_verify_feed_sample)
 from .errors import ProvenanceError
 
@@ -69,6 +71,8 @@ def _run(route, arguments, state):
         return tool_verify_feed_sample(arguments)
     if route == "inspect":
         return tool_capsule_inspect(arguments)
+    if route == "export":
+        return tool_export_author(arguments)
     if route == "chain/status":
         return tool_chain_status(arguments)
     if route == "chain/verify":
@@ -158,6 +162,7 @@ def make_handler(state):
                 path = urlparse(self.path).path.strip("/")
                 if path not in ("attest", "verify",
                                 "verify-sample", "inspect",
+                                "export",
                                 "chain/verify", "chain/seal-day"):
                     self._send(404, {"error": "not found"})
                     return

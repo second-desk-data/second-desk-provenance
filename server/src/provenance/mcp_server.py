@@ -19,7 +19,8 @@ from . import __version__
 from .core import (load_seed, tool_attest_record,
                    tool_capsule_inspect, tool_chain_seal_day,
                    tool_chain_status, tool_chain_verify,
-                   tool_verify_capsule, tool_verify_feed_sample)
+                   tool_export_author, tool_verify_capsule,
+                   tool_verify_feed_sample)
 from .errors import ProvenanceError
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -82,19 +83,69 @@ TOOLS = [
         "name": "attest_record",
         "description": (
             "Wrap one record in a signed provenance capsule: "
-            "the record, its source reference, the hash of the "
-            "source extract it came from, and the retrieval "
-            "timestamp, sealed and signed with the configured "
-            "Ed25519 key. When a chain is configured, the "
-            "capsule is also appended to the chain and carries "
-            "its chain link. Needs a signing key (the "
-            "PROVENANCE_SIGNING_KEY environment variable)."),
+            "the payload, its source reference, the hashes of "
+            "the source extracts it rests on, and the "
+            "retrieval timestamp, sealed and signed with the "
+            "configured Ed25519 key. The capsule is the "
+            "version 2 unified envelope unless version 1 is "
+            "asked for: it carries a record type (FACT, "
+            "OBLIGATION, SOURCE, or EXPERIENCE) and a link to "
+            "the author previous capsule. When a chain is "
+            "configured, the capsule is also appended to the "
+            "chain and carries its chain link, and the author "
+            "link is read from the chain. Needs a signing key "
+            "(the PROVENANCE_SIGNING_KEY environment "
+            "variable)."),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "record": _RECORD,
+                "payload": {
+                    "type": "object",
+                    "description": "The payload to attest, "
+                                   "under the envelope name. "
+                                   "Same argument as record; "
+                                   "either name works.",
+                },
+                "record_type": {
+                    "type": "string",
+                    "enum": ["FACT", "OBLIGATION", "SOURCE",
+                             "EXPERIENCE"],
+                    "description": "The record type for a "
+                                   "version 2 capsule. "
+                                   "Defaults to FACT.",
+                },
+                "version": {
+                    "type": "integer",
+                    "enum": [1, 2],
+                    "description": "The envelope version to "
+                                   "seal. Defaults to 2, the "
+                                   "unified envelope.",
+                },
                 "source": _SOURCE,
                 "extract": _EXTRACT,
+                "extracts": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "For a version 2 capsule "
+                                   "resting on more than one "
+                                   "source extract: every "
+                                   "extract, exactly as "
+                                   "captured. Each is hashed "
+                                   "into the capsule and never "
+                                   "stored. When given, it "
+                                   "replaces extract.",
+                },
+                "author_previous": {
+                    "type": "string",
+                    "description": "For an unchained version "
+                                   "2 capsule: the capsule id "
+                                   "of the author previous "
+                                   "capsule, when this is not "
+                                   "the author first. On a "
+                                   "chain the link is read "
+                                   "from the chain itself.",
+                },
                 "retrieved_at": {
                     "type": "string",
                     "description": "Optional. When the record "
@@ -105,20 +156,22 @@ TOOLS = [
                 },
                 "chain_path": _CHAIN_PATH,
             },
-            "required": ["record", "source", "extract"],
+            "required": ["source"],
         },
     },
     {
         "name": "verify_capsule",
         "description": (
             "Verify one capsule mechanically: recompute the "
-            "record hash, the extract hash (when you supply "
-            "the extract), and the capsule id, check the "
-            "Ed25519 signature, check the signer against a "
-            "trusted key when you supply one, and check the "
-            "chain link when a chain is configured. Returns "
-            "the verdict and the full evidence trail in one "
-            "response."),
+            "record or payload hash, the extract hash or "
+            "hashes (when you supply the extracts), and the "
+            "capsule id, check the Ed25519 signature, check "
+            "the signer against a trusted key when you supply "
+            "one, and check the author link and the chain "
+            "link when a chain is configured. The verdict "
+            "names the capsule record type and version. "
+            "Returns the verdict and the full evidence trail "
+            "in one response."),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -131,10 +184,51 @@ TOOLS = [
                                    "the extract check is "
                                    "reported as not checked.",
                 },
+                "extracts": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional. For a version "
+                                   "2 capsule: the source "
+                                   "extracts to check against "
+                                   "its sealed extract "
+                                   "hashes. Every supplied "
+                                   "extract must match one of "
+                                   "them.",
+                },
                 "trusted_public_key": _TRUSTED,
                 "chain_path": _CHAIN_PATH,
             },
             "required": ["capsule"],
+        },
+    },
+    {
+        "name": "export_author",
+        "description": (
+            "Export everything one author has written into "
+            "one portable bundle: every capsule by that "
+            "author key, in chain order, the author public "
+            "key, and the daily root artifacts covering "
+            "them. The bundle carries its capsule count and "
+            "a fold over the capsule ids, so a dropped "
+            "capsule is detectable. The bundle is the gate: "
+            "it travels anywhere and verifies with the "
+            "standalone verifier, with no server and no "
+            "account. Read only; needs no signing key."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "author": {
+                    "type": "string",
+                    "description": "Optional. The author to "
+                                   "export: a key id or a "
+                                   "public key hex. Defaults "
+                                   "to the author of the "
+                                   "chain first capsule.",
+                },
+                "chain_path": _CHAIN_PATH,
+                "roots_dir": _ROOTS_DIR,
+            },
+            "required": [],
         },
     },
     {
@@ -165,9 +259,10 @@ TOOLS = [
     {
         "name": "capsule_inspect",
         "description": (
-            "Read a capsule in one pass: the record fields it "
-            "covers, its source reference, its hashes, its "
-            "timestamps, its signer, and its chain link. "
+            "Read a capsule in one pass: its record type, "
+            "the payload fields it covers, its source "
+            "reference, its hashes, its timestamps, its "
+            "signer, its author link, and its chain link. "
             "Inspection reads the claims and verifies nothing; "
             "verify_capsule is the checked verdict."),
         "inputSchema": {
@@ -278,6 +373,7 @@ _DISPATCH = {
     "verify_capsule": lambda a: tool_verify_capsule(a),
     "verify_feed_sample": lambda a: tool_verify_feed_sample(a),
     "capsule_inspect": lambda a: tool_capsule_inspect(a),
+    "export_author": lambda a: tool_export_author(a),
     "chain_status": lambda a: tool_chain_status(a),
     "chain_verify": lambda a: tool_chain_verify(a),
     "chain_seal_day": lambda a, seed: tool_chain_seal_day(
