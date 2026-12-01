@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# A signing key must never enter this repo. Key files live
+# outside it, with owner only permissions.
+signing-key.json
+*.seed

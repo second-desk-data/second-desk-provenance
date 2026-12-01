@@ -1,0 +1,19 @@
+{
+  "format": "second-desk-provenance-root",
+  "version": 1,
+  "date": "2026-12-01",
+  "root_hash": "28d5697819dcf042cb0200d6b422204468848a77805f171324b4802ba2e48ae1",
+  "entry_count": 5,
+  "first_sequence": 1,
+  "last_sequence": 5,
+  "previous_root_hash": null,
+  "chain_head_hash": "f887f55482f5467b542e7c137ce7171c259245ff37d81e8cc8d628f7e195a663",
+  "signer": {
+    "algorithm": "ed25519",
+    "public_key": "08ed9cd08e94d3e7015e897c2414c1116985d520baacfcdb860f2cd1fdf8d3a9",
+    "key_id": "c3a0999a09b8f2b7"
+  },
+  "public_key_fingerprint": "c3a0999a09b8f2b7f59022cfed7dd6096adb0475583135bc76edfec2d1110659",
+  "generated_at": "2026-12-01T06:18:00Z",
+  "signature": "7fc04f9ffa928f1e94e58abb43ac981077c769236fc2d8a8e10fa579b54bfb53ad7b060d25a0f5869627689d5a1f9ddf67d6c025d31d7f98817b56bc3c805a0e"
+}
