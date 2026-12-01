@@ -200,7 +200,15 @@ OBLIGATION: a dated duty, one register row. Required fields:
 entity (who owes the duty), obligation (what the duty is),
 due_date (when it falls due, YYYY-MM-DD), source (where the
 duty is recorded), stakes (what happens if the date passes).
-A feed may add fields; the five above must be present.
+For register rows the obligation value is drawn from the
+register controlled list of obligation types, kept with the
+register schema. Two optional fields are named here so every
+feed uses the same names for the same facts:
+due_date_precision (how exact the due date is: exact, month,
+or estimated, for the sources that give a month or a window
+rather than a day), and noise_note (why a row may be noisy or
+low confidence, in plain words). A feed may add further
+fields; the five above must be present.
 
 SOURCE: an entry describing where a dataset lives. Required
 fields: register_id (the register own stable id for the entry),
